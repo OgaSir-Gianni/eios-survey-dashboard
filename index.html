@@ -351,7 +351,9 @@ function start(data){
   META = data;
   ALL = (data.results || []).map(flatten);
   const updated = fmtDate(data.updated);
-  document.getElementById('meta').textContent = ALL.length ? `${plural(ALL.length, 'response')} received so far. The survey closes on 11 December 2026. Last updated ${updated}.` : `No responses yet. The survey closes on 11 December 2026. Last checked ${updated}.`;
+  const closed = new Date() > new Date('2026-12-12T00:00:00Z');
+  const closing = closed ? 'The survey closed on 11 December 2026.' : 'The survey closes on 11 December 2026.';
+  document.getElementById('meta').textContent = ALL.length ? `${plural(ALL.length, 'response')} received${closed ? '' : ' so far'}. ${closing} Last updated ${updated}.` : `No responses yet. ${closing} Last checked ${updated}.`;
   document.getElementById('foot-updated').textContent = updated ? `Last updated ${updated}.` : '';
   if (data.sample) document.getElementById('banner').hidden = false;
   if (!ALL.length){ app.innerHTML = `<p class="state">No responses have been received yet. This page updates automatically a few times a day.</p>`; return; }
