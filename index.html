@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EIOS anomaly detection: survey results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#ffffff; --panel:#f3f6f9; --ink:#15232e; --muted:#5a6873; --rule:#d7dfe6;
+  --blue:#0a6fb4; --blue-2:#6eb2e0; --grey:#b7c2cc; --amber:#e3a35b; --amber-2:#b55f16; --na:#e4eaf0;
+  --ok:#2e8b57; --warn:#b55f16;
+  --font:"Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.5}
+a{color:var(--blue)}
+.wrap{max-width:1040px;margin:0 auto;padding:40px 24px 80px}
+header h1{font-size:2.1rem;line-height:1.15;margin:0 0 10px;font-weight:700;letter-spacing:-0.01em}
+header .sub{font-size:1.1rem;color:var(--muted);max-width:70ch;margin:0 0 6px}
+header .meta{color:var(--muted);margin:0}
+.banner{background:#fff7e3;border-left:4px solid var(--amber);padding:12px 16px;margin:22px 0 0;border-radius:0 6px 6px 0}
+.banner strong{color:var(--amber-2)}
+.filters{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin:34px 0 8px;padding:18px 20px;background:var(--panel);border-radius:8px}
+.filters .f{display:flex;flex-direction:column;gap:4px;min-width:200px;flex:1}
+.filters label{font-size:.9rem;color:var(--muted);font-weight:600}
+.filters select{font:inherit;font-size:1rem;padding:8px 10px;border:1px solid var(--rule);border-radius:6px;background:#fff;color:var(--ink)}
+.filters button{font:inherit;font-size:1rem;padding:9px 14px;border:1px solid var(--rule);background:#fff;border-radius:6px;cursor:pointer;color:var(--ink)}
+.filters button:hover{border-color:var(--blue);color:var(--blue)}
+.showing{color:var(--muted);margin:6px 0 0;min-height:1.4em}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:28px 0 10px}
+.kpi{background:var(--panel);border-radius:8px;padding:18px 18px 16px}
+.kpi .n{font-size:2.6rem;font-weight:700;line-height:1;color:var(--blue);letter-spacing:-0.02em}
+.kpi .t{font-weight:600;margin:6px 0 4px}
+.kpi .s{color:var(--muted);font-size:.95rem;line-height:1.35}
+section{margin-top:56px}
+section h2{font-size:1.5rem;margin:0 0 4px;font-weight:700;letter-spacing:-0.01em}
+section .lead{color:var(--muted);margin:0 0 22px;max-width:75ch}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:28px 40px}
+.chart{margin:0 0 26px}
+.chart h3{font-size:1.1rem;font-weight:600;margin:0 0 4px}
+.chart .base{color:var(--muted);font-size:.92rem;margin:0 0 10px}
+.bars{display:grid;grid-template-columns:minmax(120px,40%) 1fr;gap:7px 12px;align-items:center}
+.bars .lbl{font-size:.98rem;line-height:1.25;text-align:right;color:var(--ink)}
+.bars .bar{position:relative;height:22px;background:var(--panel);border-radius:3px;overflow:visible}
+.bars .fill{height:100%;background:var(--blue);border-radius:3px;min-width:2px}
+.bars .val{position:absolute;left:calc(var(--w) + 8px);top:0;line-height:22px;font-size:.92rem;white-space:nowrap;color:var(--ink)}
+.bars .val .c{color:var(--muted)}
+.stack{display:grid;grid-template-columns:minmax(150px,42%) 1fr 56px;gap:8px 12px;align-items:center}
+.stack .lbl{font-size:.98rem;line-height:1.25;text-align:right}
+.stack .row{display:flex;height:24px;border-radius:3px;overflow:hidden;background:var(--na)}
+.stack .seg{height:100%;display:flex;align-items:center;justify-content:center;font-size:.82rem;color:#fff;overflow:hidden;white-space:nowrap}
+.stack .seg.c5{background:var(--blue)} .stack .seg.c4{background:var(--blue-2)}
+.stack .seg.c3{background:var(--grey);color:var(--ink)} .stack .seg.c2{background:var(--amber);color:var(--ink)} .stack .seg.c1{background:var(--amber-2)}
+.stack .seg.na{background:var(--na);color:var(--muted)}
+.stack .pct{font-weight:700;color:var(--blue);text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 12px;font-size:.9rem;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend .c5::before{background:var(--blue)} .legend .c4::before{background:var(--blue-2)} .legend .c3::before{background:var(--grey)}
+.legend .c2::before{background:var(--amber)} .legend .c1::before{background:var(--amber-2)} .legend .na::before{background:var(--na);border:1px solid var(--rule)}
+.quotes{display:grid;gap:14px}
+.quote{border-left:3px solid var(--rule);padding:4px 0 4px 16px}
+.quote p{margin:0 0 4px;max-width:80ch}
+.quote .who{color:var(--muted);font-size:.9rem}
+.more{font:inherit;font-size:.95rem;background:none;border:none;color:var(--blue);cursor:pointer;padding:6px 0;text-decoration:underline}
+.empty{color:var(--muted);font-style:italic}
+details{margin:14px 0 0}
+details summary{cursor:pointer;color:var(--blue);font-weight:600}
+.state{padding:40px 0;color:var(--muted)}
+footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--rule);color:var(--muted);font-size:.95rem;max-width:75ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px 18px;margin:18px 0 0;font-size:.98rem}
+.toc a{text-decoration:none;border-bottom:1px solid var(--rule)}
+.toc a:hover{border-color:var(--blue)}
+@media (max-width:820px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+  body{font-size:16px}
+  header h1{font-size:1.7rem}
+  .bars{grid-template-columns:minmax(100px,38%) 1fr}
+  .stack{grid-template-columns:minmax(110px,40%) 1fr 48px}
+}
+@media (max-width:480px){.kpis{grid-template-columns:1fr}}
+@media print{
+  body{font-size:12px}.wrap{padding:0;max-width:none}.filters,.toc,.more{display:none}
+  section{margin-top:28px;break-inside:avoid}.kpi{border:1px solid var(--rule)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>EIOS anomaly detection: what users told us</h1>
+  <p class="sub">Results of the user survey on the AI-powered anomaly detection feature in EIOS (Epidemic Intelligence from Open Sources), run by WHO AFRO and the EIOS team among EIOS users in Ministries of Health, National Public Health Institutes and WHO Country Offices.</p>
+  <p class="meta" id="meta">Loading responses…</p>
+  <nav class="toc" id="toc" hidden>
+    <a href="#who">Who responded</a>
+    <a href="#task">Guided task</a>
+    <a href="#use">Use of the feature</a>
+    <a href="#perf">Usefulness</a>
+    <a href="#work">Effect on work</a>
+    <a href="#improve">Challenges and improvements</a>
+    <a href="#words">In their words</a>
+  </nav>
+</header>
+
+<div id="banner" class="banner" hidden><strong>Sample data.</strong> The numbers on this page are made up to show how the dashboard will look. Real responses will replace them once the data update is connected to KoboToolbox.</div>
+
+<div id="app"><p class="state">Loading responses…</p></div>
+
+<footer>
+  Responses are shown in aggregate. No names, email addresses or other personal details appear on this page.
+  Percentages are rounded; where a question applies only to users of the feature, the number of people it is based on is shown under the chart.
+  Data source: KoboToolbox survey project. <span id="foot-updated"></span>
+</footer>
+</div>
+
+<script id="schema" type="application/json">{"questions":{"A1":{"type":"select_one","list":"country","label":"Country"},"A1_other":{"type":"text","label":"Please specify the country"},"A2":{"type":"select_one","list":"institution","label":"Institution"},"A2_other":{"type":"text","label":"Please specify"},"A3":{"type":"select_one","list":"role","label":"Which best describes your role? (Select one.)"},"A3_other":{"type":"text","label":"Please specify"},"A4":{"type":"select_one","list":"eios_freq","label":"How often do you use EIOS in general?"},"B1":{"type":"select_one","list":"b1_board","label":"Which statement best describes your experience using anomaly detection on the board?"},"B2":{"type":"select_one","list":"b2_dash","label":"Which statement best describes your experience using the Anomalies dashboard?"},"B3":{"type":"select_one","list":"useful","label":"Overall, how useful was this task for identifying relevant signals?"},"B4":{"type":"text","label":"Which priority disease, condition or event did you select?"},"B5":{"type":"text","label":"What would improve this task or the anomaly detection experience?"},"C1":{"type":"select_one","list":"c1_use","label":"Apart from the task above (Section B), have you used the anomaly detection feature in EIOS?"},"C2":{"type":"select_multiple","list":"barriers","label":"What has prevented you from using it? (Select all that apply.)"},"C2_other":{"type":"text","label":"Please specify"},"C3":{"type":"select_multiple","list":"uses","label":"What do you mainly use the feature for? (Select all that apply.)"},"C3_other":{"type":"text","label":"Please specify"},"D1":{"type":"select_one","list":"useful5","label":"Overall, how useful is the feature for identifying unusual patterns or potential public health threats relevant to your country?"},"D2":{"type":"select_one","list":"relevant","label":"How relevant are the flagged anomalies to your country's surveillance priorities?"},"D3":{"type":"select_one","list":"earlier","label":"In the past six months, has the feature helped your team detect a potential threat *earlier* than other sources, or one that might otherwise have been *missed*?"},"D3_example":{"type":"text","label":"Please describe the example."},"D4a":{"type":"select_one","list":"agree","label":"a. Most flagged articles are relevant to my work (few irrelevant alerts)."},"D4b":{"type":"select_one","list":"agree","label":"b. The feature rarely misses events I would expect it to flag."},"D4c":{"type":"select_one","list":"agree","label":"c. The affected country is usually identified correctly."},"D4d":{"type":"select_one","list":"agree","label":"d. The anomaly score helps me decide what to look at first."},"D4e":{"type":"select_one","list":"agree","label":"e. The AI summary accurately reflects the article."},"D4f":{"type":"select_one","list":"agree","label":"f. The AI reasoning helps me understand why an article was flagged."},"D4g":{"type":"select_one","list":"agree","label":"g. The trend chart helps me judge whether reporting is unusual."},"D4h":{"type":"select_one","list":"agree","label":"h. Relevant reporting in the languages used in my country is covered."},"D4i":{"type":"select_one","list":"agree","label":"i. Anomalies appear early enough to act on."},"D4j":{"type":"select_one","list":"agree","label":"j. After checking the source article, I am confident using the output in my work."},"D5":{"type":"select_one","list":"ratings","label":"Do you use the upvote/downvote ratings on flagged anomalies? (Ratings help the EIOS team improve the feature.)"},"E1":{"type":"select_one","list":"prioritise","label":"Has the feature improved your team's ability to prioritise signals for further investigation?"},"E2":{"type":"select_one","list":"time","label":"How has the feature affected the time you spend screening for signals?"},"E3":{"type":"text","label":"Please describe an example, if any, where a flagged anomaly led to further investigation or helped identify a potential public health threat."},"E4":{"type":"text","label":"Please describe an example, if any, of an important event the feature missed, or an irrelevant alert that caused unnecessary work."},"F1":{"type":"select_multiple","list":"challenges","label":"What challenges have you encountered with the feature? (Select all that apply.)"},"F1_other":{"type":"text","label":"Please specify"},"F2":{"type":"select_one","list":"training","label":"Have you received training or guidance on the feature?"},"F3":{"type":"select_multiple","list":"support","label":"What support would help you use the feature better? (Select all that apply.)"},"F3_other":{"type":"text","label":"Please specify"},"F4":{"type":"select_multiple","list":"improvements","label":"Which improvements would make the feature most useful for your country? (Select up to three.)"},"F4_other":{"type":"text","label":"Please specify"},"F5":{"type":"text","label":"Any other suggestions for improving the feature?"},"F6":{"type":"select_one","list":"recommend","label":"How likely are you to recommend the feature to a colleague?"},"F7":{"type":"select_one","list":"yesno","label":"Would you be willing to take part in a short follow-up interview?"},"F7_email":{"type":"text","label":"Email address"}},"lists":{"country":[{"name":"algeria","label":"Algeria"},{"name":"angola","label":"Angola"},{"name":"benin","label":"Benin"},{"name":"botswana","label":"Botswana"},{"name":"burkina_faso","label":"Burkina Faso"},{"name":"burundi","label":"Burundi"},{"name":"cabo_verde","label":"Cabo Verde"},{"name":"cameroon","label":"Cameroon"},{"name":"central_african_republic","label":"Central African Republic"},{"name":"chad","label":"Chad"},{"name":"comoros","label":"Comoros"},{"name":"congo","label":"Congo"},{"name":"cote_d_ivoire","label":"Côte d'Ivoire"},{"name":"democratic_republic_of_the_congo","label":"Democratic Republic of the Congo"},{"name":"equatorial_guinea","label":"Equatorial Guinea"},{"name":"eritrea","label":"Eritrea"},{"name":"eswatini","label":"Eswatini"},{"name":"ethiopia","label":"Ethiopia"},{"name":"gabon","label":"Gabon"},{"name":"gambia","label":"Gambia"},{"name":"ghana","label":"Ghana"},{"name":"guinea","label":"Guinea"},{"name":"guinea_bissau","label":"Guinea-Bissau"},{"name":"kenya","label":"Kenya"},{"name":"lesotho","label":"Lesotho"},{"name":"liberia","label":"Liberia"},{"name":"madagascar","label":"Madagascar"},{"name":"malawi","label":"Malawi"},{"name":"mali","label":"Mali"},{"name":"mauritania","label":"Mauritania"},{"name":"mauritius","label":"Mauritius"},{"name":"mozambique","label":"Mozambique"},{"name":"namibia","label":"Namibia"},{"name":"niger","label":"Niger"},{"name":"nigeria","label":"Nigeria"},{"name":"rwanda","label":"Rwanda"},{"name":"sao_tome_and_principe","label":"Sao Tome and Principe"},{"name":"senegal","label":"Senegal"},{"name":"seychelles","label":"Seychelles"},{"name":"sierra_leone","label":"Sierra Leone"},{"name":"south_africa","label":"South Africa"},{"name":"south_sudan","label":"South Sudan"},{"name":"togo","label":"Togo"},{"name":"uganda","label":"Uganda"},{"name":"united_republic_of_tanzania","label":"United Republic of Tanzania"},{"name":"zambia","label":"Zambia"},{"name":"zimbabwe","label":"Zimbabwe"},{"name":"other","label":"Other"}],"institution":[{"name":"moh","label":"Ministry of Health"},{"name":"nphi","label":"National Public Health Institute"},{"name":"wco","label":"WHO Country Office"},{"name":"other","label":"Other"}],"role":[{"name":"ebs","label":"Epidemic intelligence / event-based surveillance"},{"name":"ibs","label":"Indicator-based surveillance / IDSR (Integrated Disease Surveillance and Response)"},{"name":"epr","label":"Emergency preparedness and response / incident management"},{"name":"lab","label":"Laboratory"},{"name":"mgmt","label":"Management / coordination"},{"name":"other","label":"Other"}],"eios_freq":[{"name":"daily","label":"Daily"},{"name":"several_week","label":"Several times a week"},{"name":"weekly","label":"Weekly"},{"name":"monthly_less","label":"Monthly or less"}],"b1_board":[{"name":"scanned","label":"I opened the board, successfully turned on anomaly detection and managed to scan for the selected disease, condition or event."},{"name":"on_no_scan","label":"I opened the board, successfully turned on anomaly detection but did not manage to scan for the selected disease, condition or event."},{"name":"no_anomaly","label":"I opened the board but could not turn on anomaly detection."},{"name":"no_board","label":"I could not open a board or test anomaly detection."}],"b2_dash":[{"name":"scanned","label":"I opened the Anomalies dashboard and successfully scanned for the selected disease, condition or event."},{"name":"no_scan","label":"I opened the Anomalies dashboard but could not complete the scan."},{"name":"no_dash","label":"I could not open the Anomalies dashboard."}],"useful":[{"name":"very","label":"Very useful"},{"name":"useful","label":"Useful"},{"name":"moderate","label":"Moderately useful"},{"name":"slight","label":"Slightly useful"},{"name":"not","label":"Not useful"},{"name":"na","label":"Unable to assess—not applicable to me"}],"useful5":[{"name":"very","label":"Very useful"},{"name":"useful","label":"Useful"},{"name":"moderate","label":"Moderately useful"},{"name":"slight","label":"Slightly useful"},{"name":"not","label":"Not useful"},{"name":"na","label":"Unable to assess"}],"c1_use":[{"name":"yes_regular","label":"Yes, regularly (at least weekly)"},{"name":"yes_occasional","label":"Yes, occasionally"},{"name":"seen_not_used","label":"I have seen it but not used it"},{"name":"not_aware","label":"I was not aware of the feature"}],"barriers":[{"name":"not_aware","label":"I was not aware of it"},{"name":"dont_know","label":"I do not know how to access or use it"},{"name":"access","label":"Access or log-in problems"},{"name":"not_relevant","label":"It does not seem relevant to my work"},{"name":"no_time","label":"Not enough time"},{"name":"language","label":"It is not available in my working language"},{"name":"connectivity","label":"Internet connectivity or performance problems"},{"name":"other","label":"Other"}],"uses":[{"name":"daily_screen","label":"Daily screening for new signals"},{"name":"prioritise","label":"Deciding which signals to look at first"},{"name":"monitor","label":"Monitoring specific diseases or ongoing events"},{"name":"cross_border","label":"Monitoring events in neighbouring countries or cross-border risks"},{"name":"reports","label":"Preparing briefings, bulletins or situation reports"},{"name":"context","label":"Checking or adding context to events already known from other sources"},{"name":"other","label":"Other"}],"relevant":[{"name":"very","label":"Very relevant"},{"name":"mostly","label":"Mostly relevant"},{"name":"partial","label":"Partially relevant"},{"name":"rarely","label":"Rarely relevant"},{"name":"not","label":"Not relevant"},{"name":"na","label":"Unable to assess"}],"earlier":[{"name":"yes_more","label":"Yes, more than once"},{"name":"yes_once","label":"Yes, once"},{"name":"no","label":"No"},{"name":"na","label":"Unable to assess"}],"agree":[{"name":"5","label":"Strongly agree"},{"name":"4","label":"Agree"},{"name":"3","label":"Neutral"},{"name":"2","label":"Disagree"},{"name":"1","label":"Strongly disagree"},{"name":"na","label":"Unable to assess"}],"ratings":[{"name":"regular","label":"Yes, regularly"},{"name":"sometimes","label":"Sometimes"},{"name":"not_aware","label":"No, I was not aware of them"},{"name":"chose_not","label":"No, I chose not to"}],"prioritise":[{"name":"significant","label":"Significantly"},{"name":"moderate","label":"Moderately"},{"name":"slight","label":"Slightly"},{"name":"not","label":"Not at all"},{"name":"harder","label":"It has made prioritisation more difficult"},{"name":"na","label":"Unable to assess"}],"time":[{"name":"lot","label":"Saves a lot of time"},{"name":"some","label":"Saves some time"},{"name":"none","label":"No difference"},{"name":"more","label":"Takes more time"},{"name":"na","label":"Unable to assess"}],"challenges":[{"name":"irrelevant","label":"Too many irrelevant alerts"},{"name":"missed","label":"Relevant events are missed"},{"name":"location","label":"Affected country or location is wrong"},{"name":"interpret","label":"Difficult to interpret the score or the reasoning"},{"name":"context","label":"Not enough context to assess an anomaly"},{"name":"coverage","label":"Limited coverage of local sources or languages"},{"name":"training","label":"Lack of training or guidance"},{"name":"technical","label":"Technical, access or performance problems"},{"name":"other","label":"Other"},{"name":"none","label":"No major challenges"}],"training":[{"name":"session","label":"Yes, a training session"},{"name":"written","label":"Yes, written guidance only"},{"name":"no","label":"No"}],"support":[{"name":"webinar","label":"Live webinar or training session"},{"name":"video","label":"Short video tutorials"},{"name":"guide","label":"Written user guide in English, French or Portuguese"},{"name":"peer","label":"Peer exchange with other countries"},{"name":"helpdesk","label":"Helpdesk support"},{"name":"other","label":"Other"}],"improvements":[{"name":"fewer_irrelevant","label":"Fewer irrelevant alerts"},{"name":"better_detection","label":"Better detection of events that are currently missed"},{"name":"location","label":"More accurate location, including sub-national level"},{"name":"sources","label":"More local sources and languages"},{"name":"filters","label":"Filters for my country, region or diseases of interest"},{"name":"notifications","label":"Notifications (e.g. email alerts) for high-scoring anomalies"},{"name":"explanation","label":"Clearer explanation of why an article was flagged"},{"name":"export","label":"Easier export or use in national reports and systems"},{"name":"training","label":"Training and guidance"},{"name":"other","label":"Other"}],"recommend":[{"name":"5","label":"Very likely"},{"name":"4","label":"Likely"},{"name":"3","label":"Neutral"},{"name":"2","label":"Unlikely"},{"name":"1","label":"Very unlikely"}],"yesno":[{"name":"yes","label":"Yes"},{"name":"no","label":"No"}]}}</script>
+<script>
+(function(){
+const SCHEMA = JSON.parse(document.getElementById('schema').textContent);
+const Q = SCHEMA.questions, L = SCHEMA.lists;
+const listOf = q => L[Q[q].list];
+const labelOf = (q, code) => { const c = listOf(q).find(x => x.name === code); return c ? c.label : code; };
+
+// Shorter wording for the statement grid, written for a general reader.
+const D4 = {
+  D4a:"Flagged articles are relevant (few irrelevant alerts)",
+  D4b:"Rarely misses events it should flag",
+  D4c:"Affected country is identified correctly",
+  D4d:"The score helps decide what to look at first",
+  D4e:"The AI summary reflects the article accurately",
+  D4f:"The AI reasoning explains why an article was flagged",
+  D4g:"The trend chart helps judge whether reporting is unusual",
+  D4h:"Reporting in my country's languages is covered",
+  D4i:"Anomalies appear early enough to act on",
+  D4j:"I am confident using the output after checking the source"
+};
+const B1 = {scanned:"Turned it on and scanned successfully", on_no_scan:"Turned it on but could not scan", no_anomaly:"Opened a board but could not turn it on", no_board:"Could not open a board"};
+const B2 = {scanned:"Opened it and scanned successfully", no_scan:"Opened it but could not complete the scan", no_dash:"Could not open the dashboard"};
+
+let ALL = [], META = {}, FILTER = {A1:"", A2:"", A3:""};
+const app = document.getElementById('app');
+
+// ---------- data ----------
+function flatten(rec){
+  const out = {};
+  for (const k in rec){
+    const leaf = k.split('/').pop();
+    if (leaf in Q || leaf.startsWith('_')) out[leaf] = rec[k];
+  }
+  return out;
+}
+function multi(v){ return v ? String(v).trim().split(/\s+/) : []; }
+function pct(a, b){ return b ? Math.round(100 * a / b) : 0; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtDate(iso){ if(!iso) return ''; const d = new Date(iso); if (isNaN(d)) return iso;
+  return d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}) + ', ' + d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}) + ' UTC'; }
+function fmtDay(iso){ const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', {day:'numeric', month:'short'}); }
+
+// counts of answers to q among recs, in choice-list order
+function counts(q, recs){
+  const isMulti = Q[q].type === 'select_multiple';
+  const m = new Map(listOf(q).map(c => [c.name, 0]));
+  let answered = 0;
+  for (const r of recs){
+    const v = r[q]; if (!v) continue; answered++;
+    for (const code of (isMulti ? multi(v) : [v])) m.set(code, (m.get(code) || 0) + 1);
+  }
+  return { answered, rows: listOf(q).map(c => ({ name:c.name, label:c.label, count:m.get(c.name) || 0 })) };
+}
+function share(q, recs, codes){ const c = counts(q, recs); const n = c.rows.filter(r => codes.includes(r.name)).reduce((a, r) => a + r.count, 0); return { n, of:c.answered, pct:pct(n, c.answered) }; }
+function plural(n, s, p){ return n + ' ' + (n === 1 ? s : (p || s + 's')); }
+function ofN(n, of, what){ return `${n} of ${plural(of, what)}`; }
+
+// ---------- chart builders ----------
+function bars(title, q, recs, opts = {}){
+  const c = counts(q, recs);
+  let rows = c.rows.map(r => ({...r, label: opts.labels ? (opts.labels[r.name] || r.label) : r.label}));
+  if (!opts.keepOrder) rows.sort((a, b) => b.count - a.count);
+  if (opts.hideZero) rows = rows.filter(r => r.count > 0);
+  const max = Math.max(1, ...rows.map(r => r.count));
+  const isMulti = Q[q].type === 'select_multiple';
+  const base = c.answered ? `Based on ${plural(c.answered, opts.unit || 'respondent')}${isMulti ? '; several answers allowed, so percentages add up to more than 100' : ''}.` : 'No answers yet.';
+  const body = rows.map(r => {
+    const w = Math.round(75 * r.count / max), p = pct(r.count, c.answered);
+    return `<div class="lbl">${esc(r.label)}</div>
+      <div class="bar" role="img" aria-label="${esc(r.label)}: ${p}%, ${r.count}"><div class="fill" style="width:${w}%"></div>
+      <span class="val" style="--w:${w}%">${p}% <span class="c">(${r.count})</span></span></div>`;
+  }).join('');
+  return `<div class="chart"><h3>${esc(title)}</h3><p class="base">${base}</p><div class="bars">${body}</div></div>`;
+}
+// 100% stacked rows for ordered scales. scale: [{code, cls}] in display order; NA codes shown pale.
+function stacked(title, items, recs, scale, naCodes, opts = {}){
+  // items: [{q, label}]
+  const rowsHtml = items.map(it => {
+    const c = counts(it.q, recs);
+    const total = c.answered; if (!total) return '';
+    const valid = total - c.rows.filter(r => naCodes.includes(r.name)).reduce((a, r) => a + r.count, 0);
+    const segs = scale.map(s => { const n = (c.rows.find(r => r.name === s.code) || {count:0}).count; return {...s, n, w: pct(n, total)}; });
+    const na = c.rows.filter(r => naCodes.includes(r.name)).reduce((a, r) => a + r.count, 0);
+    const pos = segs.filter(s => s.positive).reduce((a, s) => a + s.n, 0);
+    const segHtml = segs.map(s => `<div class="seg ${s.cls}" style="width:${s.w}%" title="${esc(s.label)}: ${s.n}">${s.w >= 12 ? s.w + '%' : ''}</div>`).join('')
+      + (na ? `<div class="seg na" style="width:${pct(na, total)}%" title="Unable to assess: ${na}"></div>` : '');
+    return `<div class="lbl">${esc(it.label)}</div><div class="row" role="img" aria-label="${esc(it.label)}: ${pct(pos, valid)}% positive">${segHtml}</div><div class="pct">${valid ? pct(pos, valid) + '%' : '–'}</div>`;
+  }).join('');
+  const legend = scale.map(s => `<span class="${s.cls}">${esc(s.label)}</span>`).join('') + (naCodes.length ? '<span class="na">Unable to assess</span>' : '');
+  return `<div class="chart"><h3>${esc(title)}</h3><p class="base">${esc(opts.base || '')}</p><div class="legend">${legend}</div><div class="stack">${rowsHtml}</div></div>`;
+}
+function quotes(title, q, recs, intro){
+  const items = recs.filter(r => r[q] && String(r[q]).trim()).map(r => ({ text:String(r[q]).trim(), who:[labelOf('A1', r.A1), labelOf('A2', r.A2), fmtDay(r._submission_time)].filter(Boolean).join(', ') }));
+  const id = 'q_' + q;
+  const render = (n) => items.slice(0, n).map(i => `<div class="quote"><p>${esc(i.text)}</p><div class="who">${esc(i.who)}</div></div>`).join('');
+  const body = items.length ? `<div class="quotes" id="${id}" data-q="${q}" data-shown="5">${render(5)}</div>${items.length > 5 ? `<button class="more" data-for="${id}">Show all ${items.length} answers</button>` : ''}` : `<p class="empty">No answers yet.</p>`;
+  return `<div class="chart"><h3>${esc(title)}</h3><p class="base">${esc(intro)} ${items.length ? `${plural(items.length, 'answer')}.` : ''}</p>${body}</div>`;
+}
+
+// ---------- page ----------
+function kpi(n, t, s){ return `<div class="kpi"><div class="n">${n}</div><div class="t">${esc(t)}</div><div class="s">${esc(s)}</div></div>`; }
+
+function render(){
+  const recs = ALL.filter(r => (!FILTER.A1 || r.A1 === FILTER.A1) && (!FILTER.A2 || r.A2 === FILTER.A2) && (!FILTER.A3 || r.A3 === FILTER.A3));
+  const users = recs.filter(r => r.C1 === 'yes_regular' || r.C1 === 'yes_occasional');
+  const nonusers = recs.filter(r => r.C1 === 'seen_not_used' || r.C1 === 'not_aware');
+  const N = recs.length;
+  const countries = new Set(recs.map(r => r.A1).filter(Boolean)).size;
+
+  const showing = (N === ALL.length) ? `Showing all ${plural(N, 'response')}.` : `Showing ${N} of ${plural(ALL.length, 'response')} that match the filter.`;
+  document.getElementById('showing').textContent = showing;
+
+  if (!N){ document.getElementById('content').innerHTML = `<p class="state">No responses match this selection.</p>`; return; }
+
+  const useShare = share('C1', recs, ['yes_regular', 'yes_occasional']);
+  const useful = share('D1', users, ['very', 'useful']);
+  const recommend = share('F6', recs, ['5', '4']);
+  const earlier = share('D3', users, ['yes_more', 'yes_once']);
+  const time = share('E2', users, ['lot', 'some']);
+  const prior = share('E1', users, ['significant', 'moderate']);
+  const trained = share('F2', recs, ['session', 'written']);
+  const taskOk = share('B1', recs, ['scanned']);
+  const dashOk = share('B2', recs, ['scanned']);
+  const agree = s => { const c = counts(s, users); const na = (c.rows.find(r => r.name === 'na') || {count:0}).count; const n = c.rows.filter(r => ['5', '4'].includes(r.name)).reduce((a, r) => a + r.count, 0); return {n, of:c.answered - na, pct:pct(n, c.answered - na)}; };
+  const bestStmt = Object.keys(D4).map(k => ({k, ...agree(k)})).sort((a, b) => b.pct - a.pct);
+  const f4 = counts('F4', recs).rows.filter(r => r.name !== 'other').sort((a, b) => b.count - a.count);
+  const f1 = counts('F1', recs).rows.filter(r => !['other', 'none'].includes(r.name)).sort((a, b) => b.count - a.count);
+  const c2 = counts('C2', nonusers).rows.filter(r => r.name !== 'other').sort((a, b) => b.count - a.count);
+
+  const kpis = `<div class="kpis">
+    ${kpi(N, 'responses', `from ${plural(countries, 'country', 'countries')}`)}
+    ${kpi(useShare.pct + '%', 'use the feature', `${ofN(useShare.n, useShare.of, 'respondent')} use it at least occasionally`)}
+    ${kpi(users.length ? useful.pct + '%' : '–', 'of users find it useful', users.length ? `${ofN(useful.n, useful.of, 'user')} rate it useful or very useful` : 'no users of the feature in this selection')}
+    ${kpi(recommend.pct + '%', 'would recommend it', `${ofN(recommend.n, recommend.of, 'respondent')} are likely or very likely to recommend it to a colleague`)}
+  </div>`;
+
+  const agreeScale = [{code:'5', cls:'c5', label:'Strongly agree', positive:true}, {code:'4', cls:'c4', label:'Agree', positive:true}, {code:'3', cls:'c3', label:'Neutral'}, {code:'2', cls:'c2', label:'Disagree'}, {code:'1', cls:'c1', label:'Strongly disagree'}];
+
+  const html = kpis + `
+<section id="who">
+  <h2>Who responded</h2>
+  <p class="lead">${plural(N, 'person', 'people')} from ${plural(countries, 'country', 'countries')} answered. ${leadInst(recs)}</p>
+  <div class="grid2">
+    ${bars('By country', 'A1', recs, {hideZero:true})}
+    <div>${bars('By institution', 'A2', recs, {hideZero:true})}${bars('By role', 'A3', recs, {hideZero:true})}${bars('How often they use EIOS', 'A4', recs, {keepOrder:true})}</div>
+  </div>
+</section>
+
+<section id="task">
+  <h2>The guided task</h2>
+  <p class="lead">Before answering, respondents were asked to turn on anomaly detection on one of their EIOS boards and to repeat the search in the Anomalies dashboard. ${taskOk.of ? `${taskOk.pct}% completed the board task and ${dashOk.pct}% completed the dashboard task.` : ''}</p>
+  <div class="grid2">
+    ${bars('Anomaly detection on the EIOS board', 'B1', recs, {keepOrder:true, labels:B1})}
+    ${bars('The Anomalies dashboard', 'B2', recs, {keepOrder:true, labels:B2})}
+    ${bars('How useful was the task for finding relevant signals?', 'B3', recs, {keepOrder:true})}
+    ${bars('Would they recommend the feature to a colleague?', 'F6', recs, {keepOrder:true})}
+  </div>
+</section>
+
+<section id="use">
+  <h2>Use of the feature</h2>
+  <p class="lead">${useShare.of ? `${ofN(useShare.n, useShare.of, 'respondent')} use the anomaly detection feature at least occasionally, outside the guided task.` : ''} ${nonusers.length && c2.length && c2[0].count ? `Among those who do not, the most common reason is "${c2[0].label}".` : ''}</p>
+  <div class="grid2">
+    ${bars('Have they used the feature before?', 'C1', recs, {keepOrder:true})}
+    ${bars('What do users mainly use it for?', 'C3', users, {unit:'user', hideZero:true})}
+  </div>
+  ${bars('What has stopped non-users from using it?', 'C2', nonusers, {unit:'non-user', hideZero:true})}
+</section>
+
+<section id="perf">
+  <h2>Usefulness and performance</h2>
+  <p class="lead">This part was answered only by people who already use the feature (${plural(users.length, 'person', 'people')} in this selection). ${users.length ? `${useful.pct}% find it useful or very useful, and ${earlier.pct}% say it has helped them detect a threat earlier than other sources, or one that might have been missed.` : ''}</p>
+  <div class="grid2">
+    ${bars('Overall usefulness for spotting unusual patterns or threats', 'D1', users, {keepOrder:true, unit:'user'})}
+    ${bars('Relevance of flagged anomalies to national priorities', 'D2', users, {keepOrder:true, unit:'user'})}
+    ${bars('Helped detect a threat earlier or one that would have been missed (past six months)', 'D3', users, {keepOrder:true, unit:'user'})}
+    ${bars('Do they use the upvote/downvote ratings?', 'D5', users, {keepOrder:true, unit:'user'})}
+  </div>
+  ${stacked('How much users agree with each statement, from most to least agreement', bestStmt.map(s => ({q:s.k, label:D4[s.k]})), users, agreeScale, ['na'],
+     {base:`Based on ${plural(users.length, 'user')}. The percentage on the right is the share who agree or strongly agree, leaving out "unable to assess". ${bestStmt.length && bestStmt[0].of ? `Strongest agreement: "${D4[bestStmt[0].k]}" (${bestStmt[0].pct}%). Weakest: "${D4[bestStmt[bestStmt.length - 1].k]}" (${bestStmt[bestStmt.length - 1].pct}%).` : ''}`})}
+</section>
+
+<section id="work">
+  <h2>Effect on their work</h2>
+  <p class="lead">${users.length ? `${time.pct}% of users say the feature saves them time when screening for signals, and ${prior.pct}% say it has significantly or moderately improved how their team prioritises signals.` : 'Answered only by users of the feature.'}</p>
+  <div class="grid2">
+    ${bars('Has it improved how the team prioritises signals?', 'E1', users, {keepOrder:true, unit:'user'})}
+    ${bars('Effect on time spent screening for signals', 'E2', users, {keepOrder:true, unit:'user'})}
+  </div>
+</section>
+
+<section id="improve">
+  <h2>Challenges, support and improvements</h2>
+  <p class="lead">Answered by everyone. ${f1.length && f1[0].count ? `The most reported challenge is "${f1[0].label}".` : ''} ${f4.length && f4[0].count ? `The improvement most people asked for is "${f4[0].label}".` : ''} ${trained.of ? `${trained.pct}% have received some training or written guidance.` : ''}</p>
+  ${bars('Which improvements would make the feature most useful? (up to three each)', 'F4', recs, {hideZero:true})}
+  <div class="grid2">
+    ${bars('Challenges encountered', 'F1', recs, {hideZero:true})}
+    <div>${bars('Support that would help', 'F3', recs, {hideZero:true})}${bars('Training received so far', 'F2', recs, {keepOrder:true})}</div>
+  </div>
+</section>
+
+<section id="words">
+  <h2>In their words</h2>
+  <p class="lead">Free-text answers, shown as written (in English or French). Use them to put the numbers in context.</p>
+  ${quotes('Examples where the feature triggered an investigation or helped identify a threat', 'E3', users, 'Users were asked for an approximate date, the event and the action taken.')}
+  ${quotes('Threats detected earlier, or that would have been missed', 'D3_example', users, 'Examples given by users who answered "yes" above.')}
+  ${quotes('Important events missed, or irrelevant alerts that caused extra work', 'E4', users, 'Examples of where the feature fell short.')}
+  ${quotes('What would improve the guided task or the anomaly detection experience', 'B5', recs, 'Answered by everyone.')}
+  ${quotes('Other suggestions', 'F5', recs, 'Answered by everyone.')}
+</section>`;
+  document.getElementById('content').innerHTML = html;
+}
+function leadInst(recs){
+  const c = counts('A2', recs).rows.filter(r => r.count).sort((a, b) => b.count - a.count);
+  if (!c.length) return '';
+  return `Most are from ${c[0].label === 'Other' ? 'other institutions' : (c[0].label.startsWith('WHO') ? c[0].label + 's' : c[0].label.replace(/^(Ministry|Institute)/, m => m === 'Ministry' ? 'Ministries' : 'Institutes'))} (${c[0].count}).`;
+}
+
+function buildFilters(){
+  const opts = (q) => { const present = new Set(ALL.map(r => r[q]).filter(Boolean)); return listOf(q).filter(c => present.has(c.name)).map(c => `<option value="${c.name}">${esc(c.label)}</option>`).join(''); };
+  return `<div class="filters">
+    <div class="f"><label for="fA1">Country</label><select id="fA1" data-q="A1"><option value="">All countries</option>${opts('A1')}</select></div>
+    <div class="f"><label for="fA2">Institution</label><select id="fA2" data-q="A2"><option value="">All institutions</option>${opts('A2')}</select></div>
+    <div class="f"><label for="fA3">Role</label><select id="fA3" data-q="A3"><option value="">All roles</option>${opts('A3')}</select></div>
+    <button id="clear" type="button">Show everyone</button>
+  </div><p class="showing" id="showing"></p><div id="content"></div>`;
+}
+
+function start(data){
+  META = data;
+  ALL = (data.results || []).map(flatten);
+  const updated = fmtDate(data.updated);
+  document.getElementById('meta').textContent = ALL.length ? `${plural(ALL.length, 'response')} received so far. The survey closes on 11 December 2026. Last updated ${updated}.` : `No responses yet. The survey closes on 11 December 2026. Last checked ${updated}.`;
+  document.getElementById('foot-updated').textContent = updated ? `Last updated ${updated}.` : '';
+  if (data.sample) document.getElementById('banner').hidden = false;
+  if (!ALL.length){ app.innerHTML = `<p class="state">No responses have been received yet. This page updates automatically a few times a day.</p>`; return; }
+  document.getElementById('toc').hidden = false;
+  app.innerHTML = buildFilters();
+  app.querySelectorAll('select').forEach(s => s.addEventListener('change', e => { FILTER[e.target.dataset.q] = e.target.value; render(); }));
+  document.getElementById('clear').addEventListener('click', () => { FILTER = {A1:'', A2:'', A3:''}; app.querySelectorAll('select').forEach(s => s.value = ''); render(); });
+  app.addEventListener('click', e => {
+    const b = e.target.closest('.more'); if (!b) return;
+    const box = document.getElementById(b.dataset.for); const q = box.dataset.q;
+    const recs = ALL.filter(r => (!FILTER.A1 || r.A1 === FILTER.A1) && (!FILTER.A2 || r.A2 === FILTER.A2) && (!FILTER.A3 || r.A3 === FILTER.A3));
+    const items = recs.filter(r => r[q] && String(r[q]).trim());
+    box.innerHTML = items.map(r => `<div class="quote"><p>${esc(String(r[q]).trim())}</p><div class="who">${esc([labelOf('A1', r.A1), labelOf('A2', r.A2), fmtDay(r._submission_time)].filter(Boolean).join(', '))}</div></div>`).join('');
+    b.remove();
+  });
+  render();
+}
+
+fetch('data/submissions.json', {cache:'no-store'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(start)
+  .catch(err => { app.innerHTML = `<p class="state">The response data could not be loaded (${esc(err.message)}). Check that <code>data/submissions.json</code> exists in the site folder.</p>`; document.getElementById('meta').textContent = ''; });
+})();
+</script>
+</body>
+</html>

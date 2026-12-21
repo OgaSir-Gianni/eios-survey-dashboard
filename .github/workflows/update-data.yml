@@ -1,0 +1,29 @@
+name: Update survey data
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # every 6 hours (UTC)
+  workflow_dispatch:         # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch submissions from KoboToolbox
+        env:
+          KOBO_URL: ${{ vars.KOBO_URL }}
+          KOBO_TOKEN: ${{ secrets.KOBO_TOKEN }}
+          KOBO_ASSET_UID: ${{ secrets.KOBO_ASSET_UID }}
+        run: python3 scripts/fetch_kobo.py
+
+      - name: Commit the data file if it changed
+        run: |
+          git config user.name "survey-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/submissions.json
+          git diff --cached --quiet && echo "No change" || (git commit -m "Update survey data" && git push)
